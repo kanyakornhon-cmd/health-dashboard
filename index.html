@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แดชบอร์ดสุขภาพส่วนตัว</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 30px;
+  font-family: Tahoma, sans-serif;
+  background: #f4f7fb;
+  color: #17233b;
+}
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+h1 {
+  margin-bottom: 8px;
+}
+.subtitle {
+  color: #6c7890;
+  margin-bottom: 25px;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px rgba(0,0,0,.05);
+  margin-bottom: 18px;
+}
+.label {
+  color: #6c7890;
+  font-size: 14px;
+}
+.value {
+  font-size: 28px;
+  font-weight: bold;
+  margin-top: 10px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+canvas {
+  width: 100%;
+  max-height: 260px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  padding: 13px;
+  border-bottom: 1px solid #e8edf5;
+  text-align: left;
+}
+th {
+  color: #6c7890;
+  background: #f8faff;
+}
+@media(max-width:750px) {
+  .kpis {
+    grid-template-columns: repeat(2,1fr);
+  }
+  .charts {
+    grid-template-columns: 1fr;
+  }
+}
+@media(max-width:480px) {
+  body { padding: 15px; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  table { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>แดชบอร์ดสุขภาพส่วนตัว</h1>
+<p class="subtitle">สรุปข้อมูลสุขภาพย้อนหลัง 7 วัน</p>
+
+<div class="kpis">
+  <div class="card">
+    <div class="label">จำนวนวันออกกำลังกาย</div>
+    <div class="value">7 วัน</div>
+  </div>
+
+  <div class="card">
+    <div class="label">เวลาออกกำลังกายรวม</div>
+    <div class="value">300 นาที</div>
+  </div>
+
+  <div class="card">
+    <div class="label">ชั่วโมงนอนเฉลี่ย</div>
+    <div class="value">6.6 ชั่วโมง</div>
+  </div>
+
+  <div class="card">
+    <div class="label">น้ำเฉลี่ย</div>
+    <div class="value">1.54 ลิตร</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>น้ำหนักตัว</h3>
+  <div class="value">85 กิโลกรัม</div>
+</div>
+
+<div class="charts">
+
+  <div class="card">
+    <h3>แนวโน้มชั่วโมงนอน 7 วัน</h3>
+    <canvas id="sleepChart"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>แนวโน้มปริมาณน้ำ 7 วัน</h3>
+    <canvas id="waterChart"></canvas>
+  </div>
+
+</div>
+
+<div class="card">
+  <h3>กิจกรรมสุขภาพรายวัน</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>วันที่</th>
+        <th>กิจกรรม</th>
+        <th>เวลา</th>
+        <th>นอน</th>
+        <th>น้ำ</th>
+      </tr>
+    </thead>
+
+    <tbody id="activityTable"></tbody>
+  </table>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+const dates = [
+  "7 ก.ย.","8 ก.ย.","9 ก.ย.",
+  "10 ก.ย.","11 ก.ย.","12 ก.ย.","13 ก.ย."
+];
+
+const activities = [
+  {name:"วิ่ง",time:30,sleep:7.2,water:1.8},
+  {name:"ปั่นจักรยาน",time:45,sleep:6.5,water:1.5},
+  {name:"ปั่นจักรยาน",time:45,sleep:6.5,water:1.5},
+  {name:"ปั่นจักรยาน",time:45,sleep:6.5,water:1.5},
+  {name:"ปั่นจักรยาน",time:45,sleep:6.5,water:1.5},
+  {name:"ปั่นจักรยาน",time:45,sleep:6.5,water:1.5},
+  {name:"ปั่นจักรยาน",time:45,sleep:6.5,water:1.5}
+];
+
+// สร้างตารางกิจกรรม
+const table = document.getElementById("activityTable");
+
+activities.forEach((item,index) => {
+  table.innerHTML += `
+    <tr>
+      <td>${dates[index]}</td>
+      <td>${item.name}</td>
+      <td>${item.time} นาที</td>
+      <td>${item.sleep} ชม.</td>
+      <td>${item.water} ลิตร</td>
+    </tr>
+  `;
+});
+
+// กราฟชั่วโมงนอน
+new Chart(document.getElementById("sleepChart"), {
+  type: "line",
+  data: {
+    labels: dates,
+    datasets: [{
+      label: "ชั่วโมงนอน",
+      data: activities.map(x => x.sleep),
+      borderColor: "#4778e6",
+      backgroundColor: "rgba(71,120,230,.15)",
+      fill: true,
+      tension: 0.3
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: {beginAtZero: false}
+    }
+  }
+});
+
+// กราฟปริมาณน้ำ
+new Chart(document.getElementById("waterChart"), {
+  type: "line",
+  data: {
+    labels: dates,
+    datasets: [{
+      label: "ปริมาณน้ำ (ลิตร)",
+      data: activities.map(x => x.water),
+      borderColor: "#19a58e",
+      backgroundColor: "rgba(25,165,142,.15)",
+      fill: true,
+      tension: 0.3
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: {beginAtZero: false}
+    }
+  }
+});
+</script>
+
+</body>
+</html>
